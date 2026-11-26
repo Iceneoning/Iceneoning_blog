@@ -22,6 +22,7 @@ import { prepareIntroPage } from "./intro-lifecycle";
   if (!(canvas instanceof HTMLCanvasElement) || !(fallback instanceof HTMLCanvasElement)) return;
 
   const total = 3600;
+  const revealStart = .605;
   const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
   const smooth = (a,b,x) => {const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
   let gl=null, shaderProgram=null, samplerTexture=null, vertexBuffer=null, loc=null;
@@ -228,7 +229,7 @@ import { prepareIntroPage } from "./intro-lifecycle";
       // Fractured luminous tear with three frequency layers of value noise.
       // The small angular waves use sin(N*atan(...)) with integer N;
       // unlike the old raw-angle spirals, these are periodic at +/-PI.
-      float reveal=rise(.605,.987,p);
+      float reveal=rise(${revealStart},.987,p);
       float d=length(q*vec2(1.0,1.045));
       float angle=atan(q.y,q.x);
       float n1=noise(uv*6.8+vec2(time*.06,-time*.025))-.5;
@@ -530,6 +531,7 @@ import { prepareIntroPage } from "./intro-lifecycle";
     gl.drawArrays(gl.TRIANGLES,0,6);
   }
   const overlay = $("star-intro-overlay");
+  const pageRoot = document.documentElement;
   let cleaned = false;
   let durationGuard = 0;
   const clean = () => {
@@ -560,10 +562,7 @@ import { prepareIntroPage } from "./intro-lifecycle";
     skySource.width = skySource.height = 1;
     baseSource.width = baseSource.height = 1;
     overlay?.remove();
-    // Once the star curtain leaves, enter the actual interface in three
-    // small spatial layers. Keep the marker only until transitions finish;
-    // regular Swup navigation should never inherit these entrance effects.
-    const pageRoot = document.documentElement;
+    // Start the entrance here on skip and let any in-flight transitions finish.
     prepareIntroPage();
     pageRoot.removeAttribute("data-site-intro-preparing");
     if (pageRoot.hasAttribute("data-site-intro-pending")) {
@@ -604,8 +603,11 @@ import { prepareIntroPage } from "./intro-lifecycle";
     const delta=last?Math.min(70,Math.max(0,now-last)):0;
     last=now;elapsed+=delta;
     const p=clamp(elapsed/total),t=elapsed/1000;
-    // Give the wallpaper time to load before the dissolve at 60.5%.
+    // Prepare the wallpaper first, then reveal the interface through the tear.
     if(p>=.42)prepareIntroPage();
+    if (p >= revealStart && !pageRoot.hasAttribute("data-site-intro-revealing")) {
+      pageRoot.setAttribute("data-site-intro-revealing", "");
+    }
     const upload=(frame++%2===0);
     if(upload||!graphicReady)renderJS(t,p);
     if(graphicReady)renderWebGL(t,p,upload);

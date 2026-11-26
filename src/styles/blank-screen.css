@@ -1,6 +1,6 @@
 /*
  * Cinematic page choreography.
- * Shader first reveals the original video; the actual UI then enters in layers.
+ * The interface enters in layers as the shader reveals the wallpaper.
  * Neither Swup markup nor the persistent background is transformed or replaced.
  */
 :root { --intro-ui-ease: cubic-bezier(.30,.12,.58,.96); }
@@ -26,27 +26,30 @@ html:is([data-site-intro-pending],[data-site-intro-revealing]) #toc-wrapper {
   transition: opacity 1050ms var(--intro-ui-ease), transform 1100ms var(--intro-ui-ease) !important;
   transition-delay: 330ms !important;
 }
+/* The entrances can extend beyond the viewport while the panels are moving. */
+html:is([data-site-intro-pending],[data-site-intro-revealing]) { overflow-x: hidden; }
+html[data-site-intro-pending] { overflow-y: hidden; }
 html[data-site-intro-pending] #site-content { pointer-events: none; }
-html[data-site-intro-pending] #top-row {
+html[data-site-intro-pending]:not([data-site-intro-revealing]) #top-row {
   opacity: 0;
   transform: translate3d(0,-14px,0);
 }
-html[data-site-intro-pending] #main-grid > main,
-html[data-site-intro-pending] .novel-shell {
+html[data-site-intro-pending]:not([data-site-intro-revealing]) #main-grid > main,
+html[data-site-intro-pending]:not([data-site-intro-revealing]) .novel-shell {
   opacity: 0;
   transform: translate3d(0,17px,0);
 }
 /* Left and right panels enter laterally; the center keeps its old rise. */
-html[data-site-intro-pending] #main-grid > #sidebar {
+html[data-site-intro-pending]:not([data-site-intro-revealing]) #main-grid > #sidebar {
   opacity: 0;
   transform: translate3d(-32px,0,0);
 }
-html[data-site-intro-pending] #main-grid > aside,
-html[data-site-intro-pending] #toc-wrapper {
+html[data-site-intro-pending]:not([data-site-intro-revealing]) #main-grid > aside,
+html[data-site-intro-pending]:not([data-site-intro-revealing]) #toc-wrapper {
   opacity: 0;
   transform: translate3d(32px,0,0);
 }
-html[data-site-intro-pending] #main-grid > .footer {
+html[data-site-intro-pending]:not([data-site-intro-revealing]) #main-grid > .footer {
   opacity: 0;
   transform: translate3d(0,11px,0);
 }
