@@ -1,6 +1,6 @@
 /**
  * Optional video wallpaper. The existing #site-bg-image remains the fallback.
- * Do not request video on narrow/coarse-pointer or reduced-motion devices.
+ * Use the dedicated static wallpaper on mobile devices.
  * The wallpaper lives outside #swup-container, so route changes cannot restart it.
  */
 import { isIntroCoveringPage } from "./intro-lifecycle";
@@ -12,10 +12,8 @@ const runtime = window as BackgroundVideoWindow;
 runtime.__siteBackgroundVideoDispose?.();
 
 const video = document.getElementById("site-bg-video");
-if (video instanceof HTMLVideoElement) {
-  const allowed = window.matchMedia(
-    "(min-width: 901px) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
-  );
+if (video instanceof HTMLVideoElement && document.documentElement.dataset.deviceLayout !== "mobile") {
+  const allowed = window.matchMedia("(prefers-reduced-motion: no-preference)");
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
 
   const player: HTMLVideoElement = video;

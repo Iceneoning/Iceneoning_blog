@@ -28,7 +28,7 @@ const crossesLayoutBoundary = (href: string) =>
                 <small>写故事 · 做游戏 · 记旅途</small>
             </span>
         </a>
-        <nav class="journey-nav hidden lg:flex" aria-label="主导航">
+        <nav class="journey-nav" aria-label="主导航">
             {links.map((l, i) => (
                 <a
                     aria-label={l.name}
@@ -58,7 +58,7 @@ const crossesLayoutBoundary = (href: string) =>
                     <Icon name="material-symbols:palette-outline" class="text-xl" />
                 </button>
             )}
-            <button aria-label="菜单" name="菜单" class="journey-topbar-icon btn-plain h-11 w-11 lg:!hidden" id="nav-menu-switch">
+            <button aria-label="菜单" name="菜单" class="journey-topbar-icon btn-plain h-11 w-11" id="nav-menu-switch">
                 <Icon name="material-symbols:menu-rounded" class="text-xl" />
             </button>
         </div>

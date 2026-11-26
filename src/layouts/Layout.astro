@@ -109,6 +109,23 @@ const socialImageUrl = image
 		{socialImageUrl && <meta name="twitter:image" content={socialImageUrl}>}
 
 		<meta name="viewport" content="width=device-width" />
+		<script is:inline define:vars={{ backgroundImageUrl, mobileBackgroundImageUrl, enableBackground: backgroundConfig.enable }}>
+			const { userAgent, userAgentData, maxTouchPoints } = navigator;
+			// iPadOS Safari can report the same user agent as macOS.
+			const mobile = userAgentData?.mobile === true
+				|| userAgentData?.platform === "Android"
+				|| /Android|iPhone|iPad|iPod|Mobile/i.test(userAgent)
+				|| (maxTouchPoints > 1 && /Macintosh/.test(userAgent));
+			document.documentElement.dataset.deviceLayout = mobile ? "mobile" : "desktop";
+			if (enableBackground) {
+				const preload = document.createElement("link");
+				preload.rel = "preload";
+				preload.as = "image";
+				preload.fetchPriority = "high";
+				preload.href = mobile ? mobileBackgroundImageUrl : backgroundImageUrl;
+				document.head.append(preload);
+			}
+		</script>
 		<meta name="generator" content={Astro.generator} />
 		{favicons.map(favicon => (
 			<link rel="icon"
@@ -206,10 +223,6 @@ const socialImageUrl = image
 		<slot name="head"></slot>
 
 		<link rel="alternate" type="application/rss+xml" title={profileConfig.name} href={`${Astro.site}rss.xml`}/>
-		{backgroundConfig.enable && <>
-			<link rel="preload" href={backgroundImageUrl} as="image" fetchpriority="high" media="(min-width: 901px)" />
-			<link rel="preload" href={mobileBackgroundImageUrl} as="image" fetchpriority="high" media="(max-width: 900px)" />
-		</>}
 		<link rel="preload" href={roboto400} as="font" type="font/woff2" crossorigin>
 		<link rel="preload" href={roboto700} as="font" type="font/woff2" crossorigin>
 
@@ -283,7 +296,8 @@ const socialImageUrl = image
 		transition: opacity .65s ease;
 	}
 	#site-bg-video.is-ready { opacity: 1; }
-	@media (max-width: 900px), (pointer: coarse), (prefers-reduced-motion: reduce) {
+	:root[data-device-layout="mobile"] #site-bg-video { display: none; }
+	@media (prefers-reduced-motion: reduce) {
 		#site-bg-video { display: none; }
 	}
 	#site-bg-frosted {
@@ -298,18 +312,12 @@ const socialImageUrl = image
 	:root.dark #site-bg-frosted {
 		background: rgba(10, 14, 20, var(--site-bg-overlay-dark));
 	}
-	/* Mobile uses a dedicated 1200×800 illustration, not the desktop MP4.
-	   Avoid extra scaling and favor the heroine in portrait without letterboxing. */
-	@media (max-width: 900px) {
-		#site-bg-image {
-			background-image: var(--site-bg-mobile-image);
-			background-position: center;
-			/* Mobile does not use pointer parallax; avoid the 1.08× desktop overscan. */
-			transform: none;
-		}
+	:root[data-device-layout="mobile"] #site-bg-image {
+		background-image: var(--site-bg-mobile-image);
+		transform: none;
 	}
-	@media (max-width: 900px) and (orientation: portrait) {
-		#site-bg-image {
+	@media (orientation: portrait) {
+		:root[data-device-layout="mobile"] #site-bg-image {
 			background-position: 77% center;
 		}
 	}

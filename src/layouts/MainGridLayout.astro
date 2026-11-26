@@ -37,18 +37,18 @@ const {
 
 	<div>
 		<!-- Main content -->
-		<div class="absolute w-full z-30 pointer-events-none" style="top: var(--journey-main-offset, 6.65rem)">
+		<div class="journey-main-layout absolute w-full z-30 pointer-events-none">
 			<!-- The pointer-events-none here prevent blocking the click event of the TOC -->
 			<div class="relative max-w-[var(--page-width)] mx-auto pointer-events-auto">
-				<div id="main-grid" class="transition duration-700 w-full left-0 right-0 grid grid-cols-1 lg:grid-cols-[17.5rem_minmax(0,_1fr)] xl:grid-cols-[17.5rem_minmax(0,_1fr)_14rem] grid-rows-[auto_1fr_auto] lg:grid-rows-[auto] mx-auto gap-4 px-0 md:px-4">
-					<SideBar class="mb-4 row-start-2 row-end-3 col-span-1 lg:row-start-1 lg:row-end-2 lg:col-span-1 lg:max-w-[17.5rem]" headings={headings}></SideBar>
+				<div id="main-grid" class="transition duration-700 w-full left-0 right-0 grid grid-cols-1 lg:grid-cols-[17.5rem_minmax(0,_1fr)] xl:grid-cols-[17.5rem_minmax(0,_1fr)_14rem] grid-rows-[auto_1fr_auto] min-[900px]:grid-rows-[auto] mx-auto gap-4 px-0 md:px-4">
+					<SideBar class="mb-4 row-start-2 row-end-3 col-span-1 min-[900px]:row-start-1 min-[900px]:row-end-2 lg:max-w-[17.5rem]" headings={headings}></SideBar>
 
 					<main id="swup-container" class="transition-swup-fade col-span-1 overflow-hidden">
 						<div id="content-wrapper">
 							<!-- the overflow-hidden here prevent long text break the layout -->
 							<!-- make id different from windows.swup global property -->
 							<slot></slot>
-							<div class="footer col-span-2 hidden lg:block">
+						<div class="footer col-span-2 hidden min-[900px]:block">
 								<Footer></Footer>
 							</div>
 						</div>
@@ -60,7 +60,7 @@ const {
 						</div>
 					</aside>
 
-					<div class="footer col-span-1 block lg:hidden">
+					<div class="footer col-span-1 block min-[900px]:hidden">
 						<Footer></Footer>
 					</div>
 				</div>

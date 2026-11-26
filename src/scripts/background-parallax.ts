@@ -13,10 +13,10 @@ const image = document.getElementById("site-bg-image");
 const video = document.getElementById("site-bg-video");
 const layers = [image, video].filter((layer): layer is HTMLElement => layer instanceof HTMLElement);
 
-if (layers.length > 0) {
+if (layers.length > 0 && document.documentElement.dataset.deviceLayout !== "mobile") {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const finePointer = window.matchMedia("(pointer: fine)");
-  const enabled = () => window.innerWidth > 900 && finePointer.matches && !reducedMotion.matches && !isIntroCoveringPage();
+  const enabled = () => finePointer.matches && !reducedMotion.matches && !isIntroCoveringPage();
 
   let targetX = 0;
   let targetY = 0;
@@ -77,7 +77,6 @@ if (layers.length > 0) {
   };
 
   window.addEventListener("pointermove", onPointerMove, { passive: true });
-  window.addEventListener("resize", onPreferenceChange, { passive: true });
   finePointer.addEventListener("change", onPreferenceChange);
   reducedMotion.addEventListener("change", onPreferenceChange);
   document.addEventListener("visibilitychange", onVisibilityChange);
@@ -85,7 +84,6 @@ if (layers.length > 0) {
   runtime.__siteBackgroundParallaxDispose = () => {
     reset();
     window.removeEventListener("pointermove", onPointerMove);
-    window.removeEventListener("resize", onPreferenceChange);
     finePointer.removeEventListener("change", onPreferenceChange);
     reducedMotion.removeEventListener("change", onPreferenceChange);
     document.removeEventListener("visibilitychange", onVisibilityChange);

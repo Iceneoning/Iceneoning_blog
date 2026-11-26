@@ -253,7 +253,8 @@ import { prepareIntroPage } from "./intro-lifecycle";
       // Keep the torn border luminous while ensuring the center is transparent.
       float alpha=clamp(mask+rimCore*.14+shatter*.08,0.,1.);
       alpha*=1.-rise(.985,1.,p);
-      gl_FragColor=vec4(min(color,vec3(1.)),alpha);
+      // Premultiply here so fully transparent fragments carry no sky color.
+      gl_FragColor=vec4(min(color,vec3(1.))*alpha,alpha);
     }
   `;
 
@@ -269,7 +270,7 @@ import { prepareIntroPage } from "./intro-lifecycle";
     return obj;
   }
   function initializeShader(){
-    gl=canvas.getContext("webgl",{alpha:true,premultipliedAlpha:false,
+    gl=canvas.getContext("webgl",{alpha:true,premultipliedAlpha:true,
       depth:false,stencil:false,antialias:false,preserveDrawingBuffer:false});
     if(!gl)throw Error("WebGL not available");
     const v=createShader(gl.VERTEX_SHADER,vertex);
