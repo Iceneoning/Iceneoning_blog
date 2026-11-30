@@ -13,19 +13,25 @@ import { prepareIntroPage } from "./intro-lifecycle";
 (() => {
   "use strict";
   // An overlay mounted outside Swup; never restart on client-side navigation.
+  const pageRoot = document.documentElement;
+  if (!pageRoot.hasAttribute("data-site-intro-pending")) return;
+  const startup = window.__siteStarIntroStartup;
   const $ = id => document.getElementById(id);
   const canvas = $("star-intro-canvas");
   const fallback = $("star-intro-fallback");
   const caption = $("star-intro-copy");
   const skip = $("star-intro-skip");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-  if (!(canvas instanceof HTMLCanvasElement) || !(fallback instanceof HTMLCanvasElement)) return;
+  if (!(canvas instanceof HTMLCanvasElement) || !(fallback instanceof HTMLCanvasElement)) {
+    startup?.dismiss();
+    return;
+  }
 
   const total = 3600;
   const clamp = (x,a=0,b=1) => Math.min(b,Math.max(a,x));
   const smooth = (a,b,x) => {const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
   let gl=null, shaderProgram=null, samplerTexture=null, vertexBuffer=null, loc=null;
-  let graphicReady=false, finished=false;
+  let graphicReady=false;
   let raf=0, last=0, elapsed=0, strength=2.0, waterStrength=1.0, frame=0;
   let width=1,height=1;
   let textureWidth=0,textureHeight=0;
@@ -538,13 +544,12 @@ import { prepareIntroPage } from "./intro-lifecycle";
     cleaned = true;
     if (raf) cancelAnimationFrame(raf);
     clearTimeout(durationGuard);
-    clearTimeout(window.__siteStarIntroGuard);
-    window.__siteStarIntroGuard=undefined;
+    window.__siteStarIntroStartup?.release();
     document.removeEventListener("visibilitychange", onVisibility);
     window.removeEventListener("pagehide", clean);
     window.removeEventListener("resize", onResize);
     reduce.removeEventListener("change", onMotionChange);
-    skip?.removeEventListener("click", clean);
+    skip?.removeEventListener("click", finish);
     canvas.removeEventListener("webglcontextlost", onContextLost);
     try {
       if (gl) {
@@ -564,7 +569,6 @@ import { prepareIntroPage } from "./intro-lifecycle";
     // Once the star curtain leaves, enter the actual interface in three
     // small spatial layers. Keep the marker only until transitions finish;
     // regular Swup navigation should never inherit these entrance effects.
-    const pageRoot = document.documentElement;
     prepareIntroPage();
     pageRoot.removeAttribute("data-site-intro-preparing");
     if (pageRoot.hasAttribute("data-site-intro-pending")) {
@@ -574,15 +578,22 @@ import { prepareIntroPage } from "./intro-lifecycle";
         pageRoot.removeAttribute("data-site-intro-revealing");
       }, 1850);
     }
-    (window as any).__siteStarIntroDestroy = undefined;
+    window.__siteStarIntroDestroy = undefined;
   };
   function onVisibility() {
-    if (document.hidden) { if (raf) cancelAnimationFrame(raf); raf=0;last=0; }
-    else if (!finished && !raf) { last=0;raf=requestAnimationFrame(tick); }
+    last=0;
+    if (document.hidden) {
+      if (raf) cancelAnimationFrame(raf);
+      raf=0;
+      clearTimeout(durationGuard);
+    } else if (!raf) {
+      durationGuard = window.setTimeout(clean, 9000);
+      raf = requestAnimationFrame(tick);
+    }
   }
   function onResize() {
     if(!resize())return;
-    if (!finished && !reduce.matches) {
+    if (!reduce.matches) {
       const p=clamp(elapsed/total);
       renderJS(elapsed/1000,p);
       if (graphicReady) renderWebGL(elapsed/1000,p,true);
@@ -598,10 +609,13 @@ import { prepareIntroPage } from "./intro-lifecycle";
     fallback.style.display="block";
     canvas.style.display="none";
   }
-  function finish(){finished=true;clean();}
+  function finish() {
+    startup?.remember();
+    clean();
+  }
   function tick(now){
     raf=0;
-    if (cleaned||finished||document.hidden) { last=0; return; }
+    if (cleaned||document.hidden) { last=0; return; }
     const delta=last?Math.min(70,Math.max(0,now-last)):0;
     last=now;elapsed+=delta;
     const p=clamp(elapsed/total),t=elapsed/1000;
@@ -633,16 +647,20 @@ import { prepareIntroPage } from "./intro-lifecycle";
       prepareFallback();
       fb.drawImage(skySource,0,0);
       overlay.classList.add("ready-stage");
+    } else {
+      clean();
+      return;
     }
     document.addEventListener("visibilitychange",onVisibility);
     window.addEventListener("resize",onResize,{passive:true});
     window.addEventListener("pagehide",clean,{once:true});
     reduce.addEventListener("change",onMotionChange);
     canvas.addEventListener("webglcontextlost",onContextLost);
-    skip?.addEventListener("click",clean);
-    if(!window.__siteStarIntroGuard)durationGuard=window.setTimeout(clean,9000);
-    (window as any).__siteStarIntroDestroy=clean;
-    raf=requestAnimationFrame(tick);
+    skip?.addEventListener("click", finish);
+    window.__siteStarIntroDestroy = clean;
+    // The first frame is ready, so playback can use its own watchdog.
+    startup?.release();
+    onVisibility();
   } catch(e){console.error("[site intro] Rendering failed, recovering",e);clean();}
 })();
 

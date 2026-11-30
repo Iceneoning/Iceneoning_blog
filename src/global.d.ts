@@ -4,6 +4,12 @@ declare global {
 	interface Window {
 		// type from '@swup/astro' is incorrect
 		swup: AstroIntegration;
+		__siteStarIntroStartup?: {
+			dismiss: () => void;
+			release: () => void;
+			remember: () => void;
+		};
+		__siteStarIntroDestroy?: () => void;
 		pagefind: {
 			search: (query: string) => Promise<{
 				results: Array<{

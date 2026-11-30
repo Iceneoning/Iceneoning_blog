@@ -1,0 +1,82 @@
+---
+import introStyles from "./StarIntro.css?inline";
+---
+
+<style is:inline set:html={introStyles}></style>
+<script is:inline data-swup-ignore-script>
+	(() => {
+		const motion = matchMedia("(prefers-reduced-motion: reduce)");
+		if (motion.matches) return;
+
+		const key = "iceneoning-star-intro-v45-seen";
+		const replay = new URLSearchParams(location.search).get("intro") === "1";
+		try {
+			if (!replay && sessionStorage.getItem(key) === "1") return;
+		} catch {
+			// Storage restrictions only affect remembering playback.
+		}
+
+		const root = document.documentElement;
+		let timer;
+		function remember() {
+			try {
+				sessionStorage.setItem(key, "1");
+			} catch {
+				// The page can finish the intro without session storage.
+			}
+		}
+		function release() {
+			clearTimeout(timer);
+			document.removeEventListener("click", onSkip);
+			document.removeEventListener("visibilitychange", watchStartup);
+			motion.removeEventListener("change", onMotionChange);
+			window.removeEventListener("pagehide", dismiss);
+			window.__siteStarIntroStartup = undefined;
+		}
+		function dismiss() {
+			release();
+			root.setAttribute("data-site-intro-preparing", "");
+			document.dispatchEvent(new Event("site:intro-prepare"));
+			root.removeAttribute("data-site-intro-pending");
+			root.removeAttribute("data-site-intro-preparing");
+			document.getElementById("star-intro-overlay")?.remove();
+		}
+		function onSkip(event) {
+			if (event.target instanceof Element && event.target.closest("#star-intro-skip")) {
+				remember();
+				dismiss();
+			}
+		}
+		function onMotionChange() {
+			if (motion.matches) dismiss();
+		}
+		function watchStartup() {
+			clearTimeout(timer);
+			if (!document.hidden) timer = window.setTimeout(dismiss, 9000);
+		}
+
+		// Arm recovery before covering the blog in case the module never loads.
+		document.addEventListener("click", onSkip);
+		document.addEventListener("visibilitychange", watchStartup);
+		motion.addEventListener("change", onMotionChange);
+		window.addEventListener("pagehide", dismiss);
+		watchStartup();
+		window.__siteStarIntroStartup = { dismiss, release, remember };
+		root.setAttribute("data-site-intro-pending", "");
+	})();
+</script>
+<script>
+	import { isIntroCoveringPage } from "../scripts/intro-lifecycle";
+
+	// Request the renderer independently of the rest of the blog's JavaScript.
+	if (isIntroCoveringPage()) {
+		void import("../scripts/star-intro").catch((error) => {
+			const startup = window.__siteStarIntroStartup;
+			if (!startup) return;
+			console.warn("[site intro] Load failed; showing the blog.", error);
+			startup.dismiss();
+		});
+	} else {
+		document.getElementById("star-intro-overlay")?.remove();
+	}
+</script>

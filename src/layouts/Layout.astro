@@ -15,6 +15,7 @@ import "../styles/blank-screen.css";
 import ConfigCarrier from "@components/ConfigCarrier.astro";
 import MouseSparkEffect from "@components/effects/MouseSparkEffect.astro";
 import StarIntro from "@components/StarIntro.astro";
+import StarIntroHead from "@components/StarIntroHead.astro";
 
 import roboto400 from "@fontsource/roboto/files/roboto-latin-400-normal.woff2";
 import roboto700 from "@fontsource/roboto/files/roboto-latin-700-normal.woff2";
@@ -109,6 +110,7 @@ const socialImageUrl = image
 		{socialImageUrl && <meta name="twitter:image" content={socialImageUrl}>}
 
 		<meta name="viewport" content="width=device-width" />
+		<StarIntroHead />
 		<script is:inline define:vars={{ backgroundImageUrl, mobileBackgroundImageUrl, enableBackground: backgroundConfig.enable }}>
 			const { userAgent, userAgentData, maxTouchPoints } = navigator;
 			// iPadOS Safari can report the same user agent as macOS.
@@ -169,41 +171,6 @@ const socialImageUrl = image
 			document.documentElement.style.setProperty('--primary', preset.hex);
 			document.documentElement.style.setProperty('--theme-chroma-scale', String(preset.chromaScale));
 		</script>
-        <!-- Set the gate early: one cinematic intro per browser tab session.
-             ?intro=1 replays it deliberately for visual regression testing. -->
-        <script is:inline>
-          (() => {
-            try {
-              const key = 'iceneoning-star-intro-v45-seen';
-              const force = new URLSearchParams(location.search).get('intro') === '1';
-              if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
-                  (force || sessionStorage.getItem(key) !== '1')) {
-                document.documentElement.setAttribute('data-site-intro-pending', '');
-                sessionStorage.setItem(key, '1');
-                // Start recovery before fetching the renderer, so a stalled
-                // module request cannot leave the visitor under the curtain.
-                window.__siteStarIntroGuard = window.setTimeout(() => {
-                  if (window.__siteStarIntroDestroy) {
-                    window.__siteStarIntroDestroy();
-                    return;
-                  }
-                  const root = document.documentElement;
-                  if (root.hasAttribute('data-site-intro-pending') &&
-                      !root.hasAttribute('data-site-intro-preparing')) {
-                    root.setAttribute('data-site-intro-preparing', '');
-                    document.dispatchEvent(new Event('site:intro-prepare'));
-                  }
-                  root.removeAttribute('data-site-intro-pending');
-                  root.removeAttribute('data-site-intro-preparing');
-                  document.getElementById('star-intro-overlay')?.remove();
-                  window.__siteStarIntroGuard = undefined;
-                }, 9000);
-              }
-            } catch (e) {
-              // Do not block the blog if session storage is unavailable.
-            }
-          })();
-        </script>
 		<!-- Guard query-filtered archive routes before the first paint. -->
         <script is:inline>
             (() => {
@@ -228,6 +195,7 @@ const socialImageUrl = image
 
 	</head>
 	<body class="min-h-screen transition">
+		<StarIntro />
 		{backgroundConfig.enable && (
 			<>
 				<div id="site-bg-image" aria-hidden="true" style={`--site-bg-desktop-image: url('${backgroundImageUrl}'); --site-bg-mobile-image: url('${mobileBackgroundImageUrl}')`}></div>
@@ -243,7 +211,6 @@ const socialImageUrl = image
 				<div id="site-bg-frosted" aria-hidden="true"></div>
 			</>
 		)}
-		<StarIntro />
 		<div id="site-content">
 			<ConfigCarrier></ConfigCarrier>
 			<MouseSparkEffect></MouseSparkEffect>
@@ -330,20 +297,7 @@ const socialImageUrl = image
 import "../scripts/background-video";
 import "../scripts/background-parallax";
 import "../scripts/blank-screen";
-import { isIntroCoveringPage, prepareIntroPage } from "../scripts/intro-lifecycle";
-// Start only once per document, never on Swup page:view.
-if (document.documentElement.hasAttribute("data-site-intro-pending")) {
-    void import("../scripts/star-intro").catch(error => {
-        console.warn("[site intro] Load failed; showing the blog.", error);
-        document.getElementById("star-intro-overlay")?.remove();
-        prepareIntroPage();
-        document.documentElement.removeAttribute("data-site-intro-preparing");
-        document.documentElement.removeAttribute("data-site-intro-pending");
-        clearTimeout((window as Window & { __siteStarIntroGuard?: number }).__siteStarIntroGuard);
-    });
-} else {
-    document.getElementById("star-intro-overlay")?.remove();
-}
+import { isIntroCoveringPage } from "../scripts/intro-lifecycle";
 // The oversized journey carousel was retired; the compact homepage is static.
 // Route features mount themselves on first import and keep their Swup hooks.
 // Ordinary blog pages do not need the reader or crystal runtime.
